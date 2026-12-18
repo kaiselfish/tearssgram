@@ -629,8 +629,8 @@ final class PeerInfoPaneTabsContainerNode: ASDisplayNode {
                 
                 transition.updateAlpha(node: paneNode, alpha: paneAlpha)
                 
-                paneNode.updateArea(size: paneFrame.size, sideInset: minSpacing)
-                paneNode.hitTestSlop = UIEdgeInsets(top: 0.0, left: -minSpacing, bottom: 0.0, right: -minSpacing)
+                paneNode.updateArea(size: paneFrame.size, sideInset: floor(minSpacing * 0.5))
+                paneNode.hitTestSlop = UIEdgeInsets(top: 0.0, left: -floor(minSpacing * 0.5), bottom: 0.0, right: -floor(minSpacing * 0.5))
                 
                 selectionFrames.append(paneFrame)
                 

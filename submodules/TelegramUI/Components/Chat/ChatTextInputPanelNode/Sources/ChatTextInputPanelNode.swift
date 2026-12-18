@@ -3194,7 +3194,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // MARK: Swiftgram
         let isOldDesign = SGSimpleSettings.shared.oldDesign
         self.textInputContainerBackgroundView.isGlassHidden = isOldDesign
-        self.textInputContainerBackgroundView.classicFillColor = isOldDesign ? interfaceState.theme.chat.inputPanel.inputBackgroundColor : nil
+        // The classic field is a translucent pill over the blurred bar, so the wallpaper shows through it.
+        self.textInputContainerBackgroundView.classicFillColor = isOldDesign ? interfaceState.theme.chat.inputPanel.inputBackgroundColor.withMultipliedAlpha(interfaceState.theme.overallDarkAppearance ? 0.55 : 0.9) : nil
         //
         self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: floor(minimalInputHeight * 0.5), isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, transition: textInputContainerBackgroundTransition)
         
@@ -3609,9 +3610,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         let attachmentButtonFrame = CGRect(origin: CGPoint(x: attachmentButtonX, y: textInputFrame.maxY - attachmentPillHeight), size: CGSize(width: 40.0, height: attachmentPillHeight))
         attachmentButtonX += 40.0 + 6.0
         // MARK: Swiftgram
-        // The classic design has no capsule behind the paperclip; only the field's own pill is filled.
-        self.attachmentButtonBackground.isGlassHidden = SGSimpleSettings.shared.oldDesign
-        self.attachmentButtonBackground.classicFillColor = nil
+        // The classic design keeps the round translucent capsule behind the paperclip, as the field itself has.
+        self.attachmentButtonBackground.isGlassHidden = isOldDesign
+        self.attachmentButtonBackground.classicFillColor = isOldDesign ? (interfaceState.theme.overallDarkAppearance ? UIColor(rgb: 0xffffff, alpha: 0.14) : UIColor(rgb: 0x000000, alpha: 0.08)) : nil
         //
         self.attachmentButtonBackground.update(size: attachmentButtonFrame.size, cornerRadius: 40.0 * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, transition: ComponentTransition(transition))
 

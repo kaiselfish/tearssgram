@@ -845,9 +845,14 @@ open class ClassicNavigationBar: ASDisplayNode, NavigationBar {
         
         var leftTitleInset: CGFloat = leftInset + 1.0
         var rightTitleInset: CGFloat = rightInset + 1.0
+        // The insets of a `NavigationBarTitleView`: the same button margins without the text title's extra pixel,
+        // since that view centres its own content and reports the width it needs.
+        var leftTitleViewInset: CGFloat = leftInset
+        var rightTitleViewInset: CGFloat = rightInset
         if self.backButtonNode.supernode != nil {
             let backButtonSize = self.backButtonNode.updateLayout(constrainedSize: CGSize(width: size.width, height: nominalHeight), isLandscape: isLandscape, isLeftAligned: true)
             leftTitleInset = backButtonSize.width + backButtonInset + 1.0
+            leftTitleViewInset = backButtonSize.width + backButtonInset
             
             let topHitTestSlop = (nominalHeight - backButtonSize.height) * 0.5
             self.backButtonNode.hitTestSlop = UIEdgeInsets(top: -topHitTestSlop, left: -27.0, bottom: -topHitTestSlop, right: -8.0)
@@ -900,6 +905,7 @@ open class ClassicNavigationBar: ASDisplayNode, NavigationBar {
         } else if self.leftButtonNode.supernode != nil {
             let leftButtonSize = self.leftButtonNode.updateLayout(constrainedSize: CGSize(width: size.width, height: nominalHeight), isLandscape: isLandscape, isLeftAligned: true)
             leftTitleInset = leftButtonSize.width + leftButtonInset + 1.0
+            leftTitleViewInset = leftButtonSize.width + leftButtonInset
             
             var transition = transition
             if self.leftButtonNode.frame.width.isZero {
@@ -917,6 +923,7 @@ open class ClassicNavigationBar: ASDisplayNode, NavigationBar {
         if self.rightButtonNode.supernode != nil {
             let rightButtonSize = self.rightButtonNode.updateLayout(constrainedSize: (CGSize(width: size.width, height: nominalHeight)), isLandscape: isLandscape, isLeftAligned: false)
             rightTitleInset = rightButtonSize.width + leftButtonInset + 1.0
+            rightTitleViewInset = rightButtonSize.width + leftButtonInset
             self.rightButtonNode.alpha = 1.0
             
             var transition = transition
@@ -1008,29 +1015,39 @@ open class ClassicNavigationBar: ASDisplayNode, NavigationBar {
         }
         
         if let titleView = self.titleView {
-            let titleSize = CGSize(width: max(1.0, size.width - max(leftTitleInset, rightTitleInset) * 2.0), height: nominalHeight)
-            let titleFrame = CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: contentVerticalOrigin + floorToScreenPixels((nominalHeight - titleSize.height) / 2.0)), size: titleSize)
+            // The classic bar lays its title in the band that keeps clear of the wider of the two button margins,
+            // symmetrically about the bar (the 11.14 frame). A title view that reports its own width (the chat
+            // title's pill) gets the band's free width and is then centred as that width: giving it the band's
+            // frame used to leave the pill at the band's left edge.
+            let bandFrame = navigationBarFillingTitleFrame(width: size.width, leftInset: leftInset, rightInset: rightInset, leftTitleInset: leftTitleViewInset, rightTitleInset: rightTitleViewInset)
+            
+            var titleSize: CGSize
+            var titleX: CGFloat
             var titleViewTransition = transition
             if titleView.frame.isEmpty {
                 titleViewTransition = .immediate
+            }
+            if let titleView = titleView as? NavigationBarTitleView {
+                titleSize = titleView.updateLayout(availableSize: CGSize(width: max(1.0, bandFrame.width), height: nominalHeight), transition: titleViewTransition)
+                titleSize.width = min(max(1.0, titleSize.width), max(1.0, bandFrame.width))
+                titleX = bandFrame.x + floorToScreenPixels((bandFrame.width - titleSize.width) * 0.5)
+            } else {
+                titleSize = CGSize(width: bandFrame.width, height: nominalHeight)
+                titleX = bandFrame.x
+            }
+            let titleFrame = CGRect(origin: CGPoint(x: titleX, y: contentVerticalOrigin + floorToScreenPixels((nominalHeight - titleSize.height) / 2.0)), size: titleSize)
+            if titleView.frame.isEmpty {
                 titleView.frame = titleFrame
             }
 
             titleViewTransition.updateFrame(view: titleView, frame: titleFrame)
-            
-            if let titleView = titleView as? NavigationBarTitleView {
-                // The title view centres its content in the size it is given, and its frame is already centred,
-                // so the size must be symmetric: an asymmetric band (back button on the left, a wide chat avatar on
-                // the right) used to pull the chat title off the bar's centre.
-                let _ = titleView.updateLayout(availableSize: titleSize, transition: titleViewTransition)
-            }
             
             if let transitionState = self.transitionState, let otherNavigationBar = transitionState.navigationBar {
                 let progress = transitionState.progress
                 
                 switch transitionState.role {
                     case .top:
-                        let initialX = floor((size.width - titleSize.width) / 2.0)
+                        let initialX = titleFrame.minX
                         let finalX: CGFloat = leftButtonInset
                         
                         titleView.frame = CGRect(origin: CGPoint(x: initialX * (1.0 - progress) + finalX * progress, y: contentVerticalOrigin + floorToScreenPixels((nominalHeight - titleSize.height) / 2.0)), size: titleSize)
@@ -1041,7 +1058,7 @@ open class ClassicNavigationBar: ASDisplayNode, NavigationBar {
                             initialX += floor((otherNavigationBar.backButtonNode.frame.size.width - titleSize.width) / 2.0)
                         }
                         initialX += size.width * 0.3
-                        let finalX: CGFloat = floor((size.width - titleSize.width) / 2.0)
+                        let finalX: CGFloat = titleFrame.minX
                         
                         titleView.frame = CGRect(origin: CGPoint(x: initialX * (1.0 - progress) + finalX * progress, y: contentVerticalOrigin + floorToScreenPixels((nominalHeight - titleSize.height) / 2.0)), size: titleSize)
                         titleView.alpha = progress * progress

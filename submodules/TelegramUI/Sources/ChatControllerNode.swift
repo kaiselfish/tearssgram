@@ -848,7 +848,10 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             usesPlainInputSeparator = false
         }
         if isOldDesign {
-            self.inputPanelBackgroundNode = NavigationBackgroundNode(color: usesPlainInputSeparator ? self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColorNoWallpaper : self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColor)
+            // The classic bar is translucent over the wallpaper: the theme's panel colour keeps its blur, with a
+            // lower alpha so that the wallpaper stays visible under it. A plain wallpaper's colour already matches
+            // the bar, so it stays opaque.
+            self.inputPanelBackgroundNode = NavigationBackgroundNode(color: usesPlainInputSeparator ? self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColorNoWallpaper : self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColor.withMultipliedAlpha(0.62))
         } else {
             self.inputPanelBackgroundNode = NavigationBackgroundNode(color: .clear)
         }
@@ -3853,10 +3856,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                         self.inputPanelBackgroundNode.updateColor(color: self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColorNoWallpaper, transition: .immediate)
                         self.usePlainInputSeparator = true
                     } else {
-                        self.inputPanelBackgroundNode.updateColor(color: self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColor, transition: .immediate)
+                        self.inputPanelBackgroundNode.updateColor(color: self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColor.withMultipliedAlpha(0.62), transition: .immediate)
                         self.usePlainInputSeparator = false
                         self.plainInputSeparatorAlpha = nil
                     }
+                    self.classicInputPanelBottomBackgroundNode.updateColor(color: self.inputPanelBackgroundNode.color, transition: .immediate)
                     self.classicInputPanelSeparatorNode.backgroundColor = self.chatPresentationInterfaceState.theme.chat.inputPanel.panelSeparatorColor
                 } else if case let .color(color) = self.chatPresentationInterfaceState.chatWallpaper, UIColor(rgb: color).isEqual(self.chatPresentationInterfaceState.theme.chat.inputPanel.panelBackgroundColorNoWallpaper) {
                     self.usePlainInputSeparator = true

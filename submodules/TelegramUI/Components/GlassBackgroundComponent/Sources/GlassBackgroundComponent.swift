@@ -802,6 +802,7 @@ public class GlassBackgroundView: UIView {
             self.classicFillCornerRadius = cornerRadius
             transition.setFrame(view: self.classicFillView, frame: CGRect(origin: CGPoint(), size: size))
             transition.setCornerRadius(layer: self.classicFillView.layer, cornerRadius: cornerRadius)
+            transition.setAlpha(view: self.classicFillView, alpha: isVisible ? 1.0 : 0.0)
         }
         //
 
